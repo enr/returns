@@ -40,17 +40,25 @@ BASE=$(git merge-base @ "$upstream")
   exit 1
 }
 
-# jitpack wants tag=version
+# no 'v' prefix: JitPack publishes artifacts with the tag name as version (tag v1.2.3 -> version v1.2.3)
 tag_prefix=''
 release_suffix=''
-group_id='com.github.enr'
-artifact_id='returns'
+# groupId and artifactId come from the pom, so this script is the same in every project
+pom_value() {
+  ./mvnw --quiet --batch-mode --non-recursive help:evaluate "-Dexpression=$1" -DforceStdout
+}
+group_id="$(pom_value project.groupId)"
+artifact_id="$(pom_value project.artifactId)"
+[[ -n "$group_id" && -n "$artifact_id" ]] || {
+  echo 'Unable to read groupId and artifactId from the pom: aborting release'
+  exit 1
+}
 snapshot_commit_prefix=''
 # snapshot_commit_prefix='[skip ci]'
 
 [[ -n "$1" ]] || {
   echo 'Missing release version: aborting release'
-  echo "Release version should be in the format 1.2.3 : pom version will be set to 1.2.3${release_suffix} and the tag will be v1.2.3${release_suffix}"
+  echo "Release version should be in the format 1.2.3 : pom version will be set to 1.2.3${release_suffix} and the tag will be ${tag_prefix}1.2.3${release_suffix}"
   exit 1
 }
 release_version="${1}${release_suffix}"

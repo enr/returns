@@ -51,7 +51,7 @@ else
   in_git=false
 fi
 
-versions_plugin="org.codehaus.mojo:versions-maven-plugin:${DEPS_VERSIONS_PLUGIN:-2.23.0}"
+versions_plugin="org.codehaus.mojo:versions-maven-plugin:${DEPS_VERSIONS_PLUGIN:-2.26.0}"
 ignore_versions="${DEPS_IGNORE_VERSIONS:-(?i).*[-.](alpha|beta|rc|cr|m|ea|preview|snapshot)[-.]?\d*\b.*}"
 
 # shellcheck disable=SC2206

@@ -5,7 +5,7 @@
 install:
   - JAVA_ID=$(sdk list java | grep -o "25\.[0-9.]*-tem" | head -1)
     && sdk install java "$JAVA_ID" && sdk use java "$JAVA_ID"
-    && MVN_VERSION=3.10.0
+    && MVN_VERSION=3.10.2
     && MVN_URL=https://archive.apache.org/dist/maven/maven-3/$MVN_VERSION/binaries/apache-maven-$MVN_VERSION-bin.tar.gz
     && curl -fsSL -o /tmp/maven.tar.gz "$MVN_URL"
     && echo "$(curl -fsSL "$MVN_URL.sha512" | cut -d' ' -f1)  /tmp/maven.tar.gz" | sha512sum -c -

@@ -16,7 +16,7 @@ This applies even when the request you receive is written in another language.
 
 ## Project
 
-A Java library built with Maven, published through JitPack.
+A Java library built with Maven, published on Maven Central as `io.github.enr`.
 
 - Java 25 (`maven.compiler.release` in `pom.xml`).
 - Always use the Maven wrapper (`./mvnw`), never a system `mvn`.
@@ -34,6 +34,7 @@ Use the scripts in `.sdlc/`, which are the same in all these libraries:
 | `.sdlc/deps-available-updates` | List available dependency and plugin updates |
 | `.sdlc/deps-update` | Update the versions declared in `pom.xml` |
 | `.sdlc/release` | Release a version (maintainers only) |
+| `.sdlc/publish` | Publish a released version to Maven Central (maintainers only, needs the GPG key) |
 
 Before proposing a change, run `.sdlc/fmt` and then `.sdlc/ci`: both must succeed.
 

@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+#
+# Publishes an already released version (an existing tag) to Maven Central.
+# Runs on the workstation that holds the GPG key, after .sdlc/release.
+# Usage: .sdlc/publish 1.2.3
+#
+# Needs:
+#   - the GPG private key in the local keyring
+#   - a Central Portal user token in ~/.m2/settings.xml, as server "central"
+
+set -euo pipefail
+
+prj_home="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "${prj_home}"
+
+version="${1:?Missing version to publish, for example 1.2.3}"
+
+work_dir="$(mktemp -d)"
+trap 'rm -rf "${work_dir}"' EXIT
+
+# Build from a clean clone of the pushed tag, never from the working copy.
+git clone --quiet --depth 1 --branch "${version}" "$(git remote get-url origin)" "${work_dir}/src"
+cd "${work_dir}/src"
+
+pom_value() {
+  ./mvnw --quiet --batch-mode help:evaluate "-Dexpression=$1" -DforceStdout
+}
+group_id="$(pom_value project.groupId)"
+artifact_id="$(pom_value project.artifactId)"
+pom_version="$(pom_value project.version)"
+
+[[ "${pom_version}" == "${version}" ]] || {
+  echo "Tag ${version} contains version ${pom_version}: aborting publish"
+  exit 1
+}
+
+# A published version cannot be changed. Central rejects duplicates too: this only fails earlier.
+pom_url="https://repo1.maven.org/maven2/${group_id//.//}/${artifact_id}/${version}/${artifact_id}-${version}.pom"
+if curl --silent --fail --head --output /dev/null "${pom_url}"; then
+  echo "${group_id}:${artifact_id}:${version} is already on Maven Central: aborting publish"
+  exit 1
+fi
+
+# Asks for the passphrase now: gpg-agent caches it for the Maven build.
+echo 'test' | gpg --clearsign >/dev/null || {
+  echo 'GPG signing does not work: aborting publish'
+  exit 1
+}
+
+# No "-s .mvn/settings.xml": it would hide the token in ~/.m2/settings.xml.
+./mvnw --batch-mode --no-transfer-progress -Pcentral clean deploy
+
+echo "${group_id}:${artifact_id}:${version} uploaded and validated."
+echo 'Review and publish it: https://central.sonatype.com/publishing/deployments'

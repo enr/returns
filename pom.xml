@@ -3,12 +3,34 @@
   xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
-  <groupId>com.github.enr</groupId>
+  <groupId>io.github.enr</groupId>
   <artifactId>returns</artifactId>
   <version>0.4.0-SNAPSHOT</version>
 
   <name>returns</name>
+  <description>Result types to tell whether an operation succeeded, failed or was skipped</description>
   <url>https://github.com/enr/returns</url>
+
+  <licenses>
+    <license>
+      <name>Apache-2.0</name>
+      <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+    </license>
+  </licenses>
+
+  <developers>
+    <developer>
+      <id>enr</id>
+      <name>enr</name>
+      <url>https://github.com/enr</url>
+    </developer>
+  </developers>
+
+  <scm>
+    <connection>scm:git:https://github.com/enr/returns.git</connection>
+    <developerConnection>scm:git:git@github.com:enr/returns.git</developerConnection>
+    <url>https://github.com/enr/returns</url>
+  </scm>
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -29,6 +51,8 @@
     <maven-deploy-plugin.version>3.2.0</maven-deploy-plugin.version>
     <maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
     <maven-source-plugin.version>3.4.0</maven-source-plugin.version>
+    <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
+    <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
     <git-commit-id-maven-plugin.version>10.0.2</git-commit-id-maven-plugin.version>
     <versions-maven-plugin.version>2.26.0</versions-maven-plugin.version>
     <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
@@ -147,7 +171,7 @@
                     <rule>
                       <element>BUNDLE</element>
                       <excludes>
-                        <exclude>com/github/enr/returns/testsupport/*</exclude>
+                        <exclude>io/github/enr/returns/testsupport/*</exclude>
                       </excludes>
                       <limits>
                         <limit>
@@ -188,10 +212,10 @@
             </dependencies>
             <configuration>
               <targetClasses>
-                <param>com.github.enr.returns*</param>
+                <param>io.github.enr.returns*</param>
               </targetClasses>
               <targetTests>
-                <param>com.github.enr.returns*</param>
+                <param>io.github.enr.returns*</param>
               </targetTests>
               <mutators>
                 <mutator>DEFAULTS</mutator>
@@ -299,6 +323,71 @@
         </plugins>
       </build>
     </profile>
+
+    <profile>
+      <!-- mvn -Pcentral deploy: used by .sdlc/publish -->
+      <id>central</id>
+      <properties>
+        <!-- An explicit profile disables "default": without these, tests are skipped -->
+        <build.profile.id>central</build.profile.id>
+        <surefire.test.phase>test</surefire.test.phase>
+        <buildinfo.generate.phase>initialize</buildinfo.generate.phase>
+        <fmt.check.phase>none</fmt.check.phase>
+        <fmt.repair.phase>none</fmt.repair.phase>
+      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-source-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>attach-sources</id>
+                <goals>
+                  <goal>jar-no-fork</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-javadoc-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>attach-javadocs</id>
+                <goals>
+                  <goal>jar</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-gpg-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>sign-artifacts</id>
+                <phase>verify</phase>
+                <goals>
+                  <goal>sign</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.sonatype.central</groupId>
+            <artifactId>central-publishing-maven-plugin</artifactId>
+            <extensions>true</extensions>
+            <configuration>
+              <publishingServerId>central</publishingServerId>
+              <!-- Upload and validate only: the final publish is a click on the portal. -->
+              <autoPublish>false</autoPublish>
+              <waitUntil>validated</waitUntil>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
   </profiles>
 
   <build>
@@ -393,6 +482,16 @@
           <version>${maven-source-plugin.version}</version>
         </plugin>
         <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-gpg-plugin</artifactId>
+          <version>${maven-gpg-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.sonatype.central</groupId>
+          <artifactId>central-publishing-maven-plugin</artifactId>
+          <version>${central-publishing-maven-plugin.version}</version>
+        </plugin>
+        <plugin>
           <groupId>io.github.git-commit-id</groupId>
           <artifactId>git-commit-id-maven-plugin</artifactId>
           <version>${git-commit-id-maven-plugin.version}</version>
@@ -449,8 +548,8 @@
           <configuration>
             <removeUnused>true</removeUnused>
             <lineEnding>LF</lineEnding>
-            <groups>java.,javax.,jakarta.,com.,org.,com.github.enr</groups>
-            <staticGroups>java.,javax.,jakarta.,com.,org.,com.github.enr</staticGroups>
+            <groups>java.,javax.,jakarta.,com.,org.,io.github.enr</groups>
+            <staticGroups>java.,javax.,jakarta.,com.,org.,io.github.enr</staticGroups>
             <compliance>${maven.compiler.release}</compliance>
             <excludes>
               <exclude>**/generated-sources/**</exclude>

@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/enr/returns/actions/workflows/ci.yml/badge.svg)](https://github.com/enr/returns/actions/workflows/ci.yml)
 
-[![](https://jitpack.io/v/enr/returns.svg)](https://jitpack.io/#enr/returns)
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.enr/returns)](https://central.sonatype.com/artifact/io.github.enr/returns)
 
 
 ## Overview
@@ -17,28 +17,13 @@ Requires Java 17 or later. The library is a Java module named `returns`.
 
 To get this project into your build:
 
-Add the JitPack repository to your build file
-
-```xml
-<repositories>
-  <repository>
-    <id>jitpack.io</id>
-    <url>https://jitpack.io</url>
-  </repository>
-</repositories>
-```
-
-Add the dependency
-
 ```xml
 <dependency>
-  <groupId>com.github.enr</groupId>
+  <groupId>io.github.enr</groupId>
   <artifactId>returns</artifactId>
-  <version>${returns.version}</version>
+  <version>0.4.0</version>
 </dependency>
 ```
-
-`returns.version` is a release tag (for example `v0.2.1`, see the JitPack badge above for the latest one).
 
 If you use the module path, add `requires returns;` to your `module-info.java`.
 
@@ -153,7 +138,7 @@ An empty composite is neither successful, nor failed, nor skipped.
 
 ### Tuples
 
-The `com.github.enr.returns.tuple` package contains simple immutable value types:
+The `io.github.enr.returns.tuple` package contains simple immutable value types:
 
 ```java
 Pair<String, Integer> pair = Pair.of("a", 1);
@@ -166,6 +151,14 @@ if (either.isRight()) {
 ```
 
 All of them implement `equals` and `hashCode`.
+
+## Upgrading from 0.3.x
+
+Versions up to v0.3.3 are available only from JitPack, as `com.github.enr:returns`.
+Since 0.4.0 the library is on Maven Central with a new groupId and new packages:
+
+- groupId: `com.github.enr` is now `io.github.enr`
+- packages: `com.github.enr.returns` is now `io.github.enr.returns`
 
 ## Development
 

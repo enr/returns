@@ -1,6 +1,6 @@
 module returns {
-  exports com.github.enr.returns.result;
-  exports com.github.enr.returns.result.multi;
-  exports com.github.enr.returns.result.uni;
-  exports com.github.enr.returns.tuple;
+  exports io.github.enr.returns.result;
+  exports io.github.enr.returns.result.multi;
+  exports io.github.enr.returns.result.uni;
+  exports io.github.enr.returns.tuple;
 }

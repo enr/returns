@@ -47,7 +47,6 @@ echo 'test' | gpg --clearsign >/dev/null || {
   exit 1
 }
 
-# No "-s .mvn/settings.xml": it would hide the token in ~/.m2/settings.xml.
 ./mvnw --batch-mode --no-transfer-progress -Pcentral clean deploy
 
 echo "${group_id}:${artifact_id}:${version} uploaded and validated."

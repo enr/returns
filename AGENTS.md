@@ -20,8 +20,6 @@ A Java library built with Maven, published on Maven Central as `io.github.enr`.
 
 - Java 25 (`maven.compiler.release` in `pom.xml`).
 - Always use the Maven wrapper (`./mvnw`), never a system `mvn`.
-- Dependencies from JitPack (`com.github.enr`) are resolved through `.mvn/settings.xml`:
-  pass `-s .mvn/settings.xml`, or use the `.sdlc` scripts that already do it.
 
 ## Common tasks
 

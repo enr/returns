@@ -14,11 +14,4 @@ cd "${prj_home}"
   exit 1
 }
 
-# Remote Repository Filtering:
-# allows filtering of Artifact by RemoteRepository based on various criteria
-# ${session.rootDirectory} is mvn placeholder, not a script variable
-# https://maven.apache.org/resolver/remote-repository-filtering.html
-./mvnw -s .mvn/settings.xml --update-snapshots --no-transfer-progress --batch-mode \
-   '-Daether.remoteRepositoryFilter.groupId.basedir=${session.rootDirectory}/.mvn/rrf/' \
-    -Daether.remoteRepositoryFilter.groupId=true \
-     verify -Pci
+./mvnw --update-snapshots --no-transfer-progress --batch-mode verify -Pci

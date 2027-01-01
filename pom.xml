@@ -35,7 +35,6 @@
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <maven.compiler.release>25</maven.compiler.release>
-    <build-settings.version>1.2.0</build-settings.version>
 
     <!-- dependencies -->
     <junit-bom.version>6.1.3</junit-bom.version>
@@ -120,13 +119,6 @@
         <fmt.check.phase>validate</fmt.check.phase>
         <fmt.repair.phase>process-sources</fmt.repair.phase>
       </properties>
-      <dependencies>
-        <dependency>
-          <groupId>com.github.enr</groupId>
-          <artifactId>build-settings</artifactId>
-          <version>${build-settings.version}</version>
-        </dependency>
-      </dependencies>
       <build>
         <defaultGoal>verify</defaultGoal>
         <plugins>
@@ -284,13 +276,6 @@
         <fmt.check.phase>none</fmt.check.phase>
         <fmt.repair.phase>process-sources</fmt.repair.phase>
       </properties>
-      <dependencies>
-        <dependency>
-          <groupId>com.github.enr</groupId>
-          <artifactId>build-settings</artifactId>
-          <version>${build-settings.version}</version>
-        </dependency>
-      </dependencies>
       <build>
         <defaultGoal>process-sources</defaultGoal>
         <plugins>
@@ -515,17 +500,9 @@
           <groupId>net.revelc.code.formatter</groupId>
           <artifactId>formatter-maven-plugin</artifactId>
           <version>${formatter-maven-plugin.version}</version>
-          <dependencies>
-            <dependency>
-              <groupId>com.github.enr</groupId>
-              <artifactId>build-settings</artifactId>
-              <version>${build-settings.version}</version>
-            </dependency>
-          </dependencies>
           <configuration>
-            <!-- paths in build-settings jar -->
-            <configFile>fmt/eclipse-formatter-config.xml</configFile>
-            <configXmlFile>fmt/xml.properties</configXmlFile>
+            <configFile>${project.basedir}/.mvn/fmt/eclipse-formatter-config.xml</configFile>
+            <configXmlFile>${project.basedir}/.mvn/fmt/xml.properties</configXmlFile>
             <sourceDirectory>.</sourceDirectory>
             <lineEnding>LF</lineEnding>
             <includes>

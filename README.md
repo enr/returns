@@ -152,23 +152,14 @@ if (either.isRight()) {
 
 All of them implement `equals` and `hashCode`.
 
-## Upgrading from 0.3.x
-
-Versions up to v0.3.3 are available only from JitPack, as `com.github.enr:returns`.
-Since 0.4.0 the library is on Maven Central with a new groupId and new packages:
-
-- groupId: `com.github.enr` is now `io.github.enr`
-- packages: `com.github.enr.returns` is now `io.github.enr.returns`
-
 ## Development
 
-The build uses the Maven wrapper and needs the JitPack repository for some build plugins configuration,
-declared in `.mvn/settings.xml`.
+The build uses the Maven wrapper.
 
 Build:
 
 ```sh
-./mvnw -s .mvn/settings.xml install
+./mvnw install
 ```
 
 Full check (test, coverage, mutation testing and formatting), as run by CI:
@@ -186,7 +177,7 @@ Repair formatting:
 Fast build (skip any check and file generation):
 
 ```sh
-./mvnw -s .mvn/settings.xml -Pfast
+./mvnw -Pfast
 ```
 
 Release:

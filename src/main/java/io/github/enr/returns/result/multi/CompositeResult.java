@@ -2,11 +2,15 @@ package io.github.enr.returns.result.multi;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Predicate;
 
+import io.github.enr.returns.result.ErrorKind;
 import io.github.enr.returns.result.Result;
+import io.github.enr.returns.result.uni.Failure;
 
 /**
  * A result made of many results.
@@ -51,7 +55,8 @@ public final class CompositeResult<T> implements Result<Collection<T>> {
    * true if at least 1 success but not all success
    */
   public boolean isPartial() {
-    return ((!success().isEmpty()) && (success().size() != results.size()));
+    int successes = success().size();
+    return successes > 0 && successes != results.size();
   }
 
   /*
@@ -92,17 +97,33 @@ public final class CompositeResult<T> implements Result<Collection<T>> {
 
   @Override
   public boolean isFailed() {
-    return failurePolicy.apply(results());
+    return failurePolicy.apply(view());
   }
 
   @Override
   public boolean isSuccessful() {
-    return !isFailed() && successPolicy.apply(results());
+    return !isFailed() && successPolicy.apply(view());
   }
 
   @Override
   public boolean isSkipped() {
-    return !isFailed() && !isSuccessful() && skipPolicy.apply(results());
+    return !isFailed() && !successPolicy.apply(view()) && skipPolicy.apply(view());
+  }
+
+  @Override
+  public boolean is(Class<? extends ErrorKind> errorKind) {
+    return results.stream().anyMatch(r -> r.is(errorKind));
+  }
+
+  @Override
+  public boolean isErrorAnd(Predicate<Failure<Collection<T>>> predicate) {
+    return isFailed() && results.stream().filter(Result::isFailed).map(Result::<Collection<T>>copyUnsuccessful)
+        .anyMatch(r -> r.isErrorAnd(predicate));
+  }
+
+  // read-only and not copied: policies are evaluated at every status check
+  private Collection<Result<T>> view() {
+    return Collections.unmodifiableList(results);
   }
 
   private Collection<Result<T>> success() {
@@ -115,6 +136,11 @@ public final class CompositeResult<T> implements Result<Collection<T>> {
   @Override
   public Collection<T> unwrap() {
     return success().stream().map(Result::unwrap).toList();
+  }
+
+  @Override
+  public String toString() {
+    return "CompositeResult " + results;
   }
 
   public static <T> CompositeResult<T> empty(CompositeResultPolicies<T> policies) {

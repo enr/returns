@@ -7,10 +7,21 @@ import java.util.function.Consumer;
 import io.github.enr.returns.result.Result;
 import io.github.enr.testexclusions.Generated;
 
+/**
+ * The result of a successful operation.
+ *
+ * @param <T> the type of the value
+ */
 public final class Success<T> implements Result<T> {
 
   private final T value;
 
+  /**
+   * Creates a successful result.
+   *
+   * @param value the value
+   * @throws NullPointerException if {@code value} is null
+   */
   public Success(T value) {
     this.value = Objects.requireNonNull(value, "Value must not be null");
   }
@@ -21,6 +32,7 @@ public final class Success<T> implements Result<T> {
   }
 
   /**
+   * Returns the value.
    *
    * @return the non-null value held by this {@code Result}
    */

@@ -8,12 +8,25 @@ import io.github.enr.returns.result.Result;
 import io.github.enr.returns.result.UnclassifiedError;
 import io.github.enr.testexclusions.Generated;
 
+/**
+ * The result of a failed operation.
+ *
+ * @param <T> the type the value would have had
+ */
 public final class Failure<T> implements Result<T> {
 
   private final ErrorKind kind;
   private final String message;
   private final Throwable cause;
 
+  /**
+   * Creates a failure.
+   *
+   * @param kind the error kind
+   * @param cause the exception that caused the failure, may be null
+   * @param message the explanation of the failure
+   * @throws NullPointerException if {@code kind} or {@code message} is null
+   */
   public Failure(ErrorKind kind, Throwable cause, String message) {
     this.kind = Objects.requireNonNull(kind, "kind must not be null");
     this.message = Objects.requireNonNull(message, "message must not be null");

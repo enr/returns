@@ -5,6 +5,9 @@ package io.github.enr.returns.result;
  */
 public enum Nothing {
 
+  /**
+   * The only value.
+   */
   INSTANCE;
 
 }

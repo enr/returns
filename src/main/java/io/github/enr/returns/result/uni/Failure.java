@@ -53,6 +53,11 @@ public final class Failure<T> implements Result<T> {
   }
 
   @Override
+  public <K extends ErrorKind> Optional<K> kind(Class<K> errorKind) {
+    return errorKind.isInstance(kind) ? Optional.of(errorKind.cast(kind)) : Optional.empty();
+  }
+
+  @Override
   public boolean isUnclassified() {
     return UnclassifiedError.INSTANCE.equals(kind);
   }

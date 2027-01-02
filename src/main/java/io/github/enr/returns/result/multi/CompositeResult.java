@@ -116,6 +116,11 @@ public final class CompositeResult<T> implements Result<Collection<T>> {
   }
 
   @Override
+  public <K extends ErrorKind> Optional<K> kind(Class<K> errorKind) {
+    return results.stream().map(r -> r.kind(errorKind)).flatMap(Optional::stream).findFirst();
+  }
+
+  @Override
   public boolean isErrorAnd(Predicate<Failure<Collection<T>>> predicate) {
     return isFailed() && results.stream().filter(Result::isFailed).map(Result::<Collection<T>>copyUnsuccessful)
         .anyMatch(r -> r.isErrorAnd(predicate));

@@ -11,7 +11,7 @@
 
 This allows for clear and structured error handling without relying on exceptions for control flow.
 
-Requires Java 17 or later. The library is a Java module named `returns`.
+Requires Java 25 or later. The library is a Java module named `returns`.
 
 ## Usage
 
@@ -64,7 +64,8 @@ Optional<String> value = result.toOptional(); // empty if not successful
 result.ifSuccess(v -> System.out.println(v)); // called only if successful
 ```
 
-`unwrap()` on a non-successful result throws `NoSuchElementException`.
+`unwrap()` on a non-successful result throws `NoSuchElementException`. Both this exception and the one thrown by `orFail`
+report the explanation and the cause of the result.
 
 ### Failures
 
@@ -78,6 +79,9 @@ Result.failure("Error reading %s", path);               // formatted message
 Result.failure("Error reading %s: %s", path, cause);    // a trailing Throwable is also used as cause
 Result.failure(cause, "Error reading %s", path);
 ```
+
+If the message is not a valid format for the given arguments (for example `"disk 100%"`) it is used as it is: building a
+failure never throws because of a `%`.
 
 The cause, if any, is available as `Optional<Throwable>` via `result.cause()`.
 
@@ -121,6 +125,9 @@ results.isPartial();   // true: some, but not all, results are successful
 results.unwrap();      // ["a"]: the values of the successful results
 results.explanation(); // the failures messages
 ```
+
+Unlike other results, `unwrap()` on a composite never throws: it returns the values of the successful results, if any.
+`toOptional()`, `orElse()`, `orFail()` and `ifSuccess()` follow the status of the composite instead.
 
 Built-in policies:
 

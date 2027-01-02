@@ -1,4 +1,10 @@
 #!/usr/bin/env bash
+#
+# Releases a version: runs the CI build, commits and tags the release, goes back to snapshot and pushes.
+# Usage: .sdlc/release <release-version> <next-snapshot-version>, for example .sdlc/release 1.2.3 1.3.0
+#
+# Settings, as environment variables:
+#   RELEASE_BRANCH    branch to release from (default: main)
 
 set -e
 
@@ -30,10 +36,20 @@ git rev-parse --abbrev-ref --symbolic-full-name '@{u}' || {
   exit 1
 }
 
+branch="$(git rev-parse --abbrev-ref HEAD)"
+release_branch="${RELEASE_BRANCH:-main}"
+[[ "${branch}" == "${release_branch}" ]] || {
+  echo "Current branch is ${branch}, releases are made from ${release_branch}: aborting release"
+  exit 1
+}
+
+# without a fetch the comparison would use the last known state of the remote
+remote="$(git config "branch.${branch}.remote")"
+git fetch --quiet "${remote}"
+
 upstream='@{u}'
 local_branch=$(git rev-parse @)
 remote_branch=$(git rev-parse "$upstream")
-BASE=$(git merge-base @ "$upstream")
 
 [[ "$local_branch" = "$remote_branch" ]] || {
   echo "Local branch ${local_branch} and remote ${remote_branch} are not aligned: aborting release"
@@ -54,11 +70,15 @@ artifact_id="$(pom_value project.artifactId)"
   exit 1
 }
 snapshot_commit_prefix=''
-# snapshot_commit_prefix='[skip ci]'
+# snapshot_commit_prefix='[skip ci] '
 
 [[ -n "$1" ]] || {
   echo 'Missing release version: aborting release'
   echo "Release version should be in the format 1.2.3 : pom version will be set to 1.2.3${release_suffix} and the tag will be ${tag_prefix}1.2.3${release_suffix}"
+  exit 1
+}
+[[ "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+  echo "Invalid release version '$1', expected format 1.2.3: aborting release"
   exit 1
 }
 release_version="${1}${release_suffix}"
@@ -69,11 +89,15 @@ echo "Release version ${release_version}"
   echo 'Snapshot version should be in the format 1.2.3 : pom version will be set to 1.2.3-SNAPSHOT after the RELEASE tag'
   exit 1
 }
+[[ "$2" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+  echo "Invalid snapshot version '$2', expected format 1.2.3 without -SNAPSHOT: aborting release"
+  exit 1
+}
 snapshot_version="${2}-SNAPSHOT"
 echo "Snapshot version ${snapshot_version}"
 
 tag_name="${tag_prefix}${release_version}"
-tag_exists=$(git tag -l "${tag_name}")
+tag_exists="$(git tag -l "${tag_name}")$(git ls-remote --tags "${remote}" "refs/tags/${tag_name}")"
 [[ -n "$tag_exists" ]] && {
   echo "Tag ${tag_name} exists: aborting release"
   exit 1
@@ -87,6 +111,12 @@ git_dirty=$(git status --porcelain)
   exit 1
 }
 
+# a published tag should not be changed: check everything before creating it
+"${sdlc_dir}/ci" || {
+  echo 'CI build failed: aborting release'
+  exit 1
+}
+
 ./mvnw org.codehaus.mojo:versions-maven-plugin:set-property -Dproperty=revision "-DnewVersion=${release_version}"
 ./mvnw org.codehaus.mojo:versions-maven-plugin:set "-DgroupId=${group_id}" "-DartifactId=${artifact_id}" "-DnewVersion=${release_version}"
 ./mvnw org.codehaus.mojo:versions-maven-plugin:commit
@@ -95,6 +125,10 @@ git tag "${tag_name}"
 ./mvnw org.codehaus.mojo:versions-maven-plugin:set-property -Dproperty=revision "-DnewVersion=${snapshot_version}"
 ./mvnw org.codehaus.mojo:versions-maven-plugin:set "-DgroupId=${group_id}" "-DartifactId=${artifact_id}" "-DnewVersion=${snapshot_version}"
 ./mvnw org.codehaus.mojo:versions-maven-plugin:commit
-git commit -a -m "${snapshot_commit_prefix} back to snapshot"
-git push
-git push --tags
+git commit -a -m "${snapshot_commit_prefix}back to snapshot"
+# branch and tag together or nothing; other local tags are not pushed
+git push --atomic "${remote}" "HEAD:refs/heads/${branch}" "refs/tags/${tag_name}" || {
+  echo 'Push failed, nothing was released. To undo the local commits and the tag:'
+  echo "  git tag -d ${tag_name} && git reset --hard ${local_branch}"
+  exit 1
+}

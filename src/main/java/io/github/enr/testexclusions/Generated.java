@@ -7,7 +7,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /*
- * annotazione per escludere metodi da calcoli coverage
+ * Excludes the annotated element from the coverage metrics.
  */
 @Documented
 @Retention(RetentionPolicy.RUNTIME)

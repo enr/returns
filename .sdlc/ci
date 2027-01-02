@@ -14,4 +14,5 @@ cd "${prj_home}"
   exit 1
 }
 
-./mvnw --update-snapshots --no-transfer-progress --batch-mode verify -Pci
+# javadoc is generated here too, otherwise its errors would show up only when publishing
+./mvnw --update-snapshots --no-transfer-progress --batch-mode verify javadoc:javadoc-no-fork -Pci

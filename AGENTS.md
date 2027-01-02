@@ -28,7 +28,7 @@ Use the scripts in `.sdlc/`, which are the same in all these libraries:
 | Script | Purpose |
 | --- | --- |
 | `.sdlc/fmt` | Format Java sources and POM files, sort imports |
-| `.sdlc/ci` | Full CI build: format check, tests, JaCoCo coverage, PIT mutation testing |
+| `.sdlc/ci` | Full CI build: format check, tests, JaCoCo coverage, PIT mutation testing, Javadoc |
 | `.sdlc/deps-available-updates` | List available dependency and plugin updates |
 | `.sdlc/deps-update` | Update the versions declared in `pom.xml` |
 | `.sdlc/release` | Release a version (maintainers only) |

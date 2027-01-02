@@ -2,8 +2,6 @@ package io.github.enr.returns.result;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.util.MissingFormatArgumentException;
-
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -104,8 +102,31 @@ class FailureTest {
   }
 
   @Test
-  void failureWithMismatchedFormatArgsThrows() {
-    Assertions.assertThrows(MissingFormatArgumentException.class,
-        () -> Result.failure("error: %s and %s", "only-one-arg"));
+  void failureWithMismatchedFormatArgsUsesTheRawMessage() {
+    Result<String> result = Result.failure("error: %s and %s", "only-one-arg");
+    assertThat(result.explanation()).as("explanation").isEqualTo("error: %s and %s");
+  }
+
+  @Test
+  void percentInMessageKeepsMessageAndCause() {
+    Exception cause = new Exception("boom");
+    for (String message : new String[] {"disk 100%", "disk 100% full", "50%!"}) {
+      Result<String> withTrailingCause = Result.failure(message, cause);
+      assertThat(withTrailingCause.explanation()).as("explanation").isEqualTo(message);
+      assertThat(withTrailingCause.cause()).as("cause").contains(cause);
+      Result<String> withLeadingCause = Result.failure(cause, message, "arg");
+      assertThat(withLeadingCause.explanation()).as("explanation").isEqualTo(message);
+      assertThat(withLeadingCause.cause()).as("cause").contains(cause);
+    }
+  }
+
+  @Test
+  void nullMessageFallsBackToTheCause() {
+    Exception withoutMessage = new Exception();
+    Exception withMessage = new Exception("boom");
+    assertThat(Result.failure(withoutMessage, withoutMessage.getMessage()).explanation()).isEqualTo("generic error");
+    assertThat(Result.failure(withMessage, (String) null).explanation()).isEqualTo("boom");
+    assertThat(Result.failure(new FooError(), withMessage, null).explanation()).isEqualTo("boom");
+    assertThat(Result.failure(withMessage, (String) null, "arg").explanation()).isEqualTo("boom");
   }
 }

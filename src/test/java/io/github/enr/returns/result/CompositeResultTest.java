@@ -3,6 +3,7 @@ package io.github.enr.returns.result;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
@@ -209,4 +210,62 @@ class CompositeResultTest {
     CompositeResultAssertions.verifySkip(sut, List.of("fallback"));
   }
 
+  enum TestKind implements ErrorKind {
+    NOT_FOUND
+  }
+
+  enum OtherKind implements ErrorKind {
+    OTHER
+  }
+
+  @Test
+  void successfulCompositeIsNotEmptyForConsumers() {
+    CompositeResult<String> sut = CompositeResult.empty(CompositeResultPolicies.all());
+    sut.add(Result.success("a"));
+    List<Collection<String>> received = new ArrayList<>();
+    sut.ifSuccess(received::add);
+    assertThat(sut.toOptional()).as("optional").contains(List.of("a"));
+    assertThat(received).as("received by consumer").containsExactly(List.of("a"));
+  }
+
+  @Test
+  void unsuccessfulCompositeIsEmptyForConsumers() {
+    CompositeResult<String> sut = CompositeResult.empty(CompositeResultPolicies.all());
+    sut.add(Result.success("a"));
+    sut.add(Result.failure("err"));
+    List<Collection<String>> received = new ArrayList<>();
+    sut.ifSuccess(received::add);
+    assertThat(sut.toOptional()).as("optional").isEmpty();
+    assertThat(received).as("received by consumer").isEmpty();
+  }
+
+  @Test
+  void failedCompositeExposesTheKindsOfItsFailures() {
+    CompositeResult<String> sut = CompositeResult.empty(CompositeResultPolicies.atLeastOne());
+    sut.add(Result.success("a"));
+    assertThat(sut.isFailureOfKind(TestKind.class)).as("without failures").isFalse();
+    sut.add(Result.failure(TestKind.NOT_FOUND, "missing"));
+    assertThat(sut.is(TestKind.class)).as("is").isTrue();
+    assertThat(sut.isFailureOfKind(TestKind.class)).as("failure of kind").isTrue();
+    assertThat(sut.isFailureOfKind(OtherKind.class)).as("failure of another kind").isFalse();
+    assertThat(sut.isErrorAnd(f -> "missing".equals(f.explanation()))).as("matching predicate").isTrue();
+    assertThat(sut.isErrorAnd(f -> "other".equals(f.explanation()))).as("not matching predicate").isFalse();
+  }
+
+  @Test
+  void notFailedCompositeIsNotAFailureOfKind() {
+    CompositeResult<String> sut = CompositeResult.empty(CompositeResultPolicies.all());
+    sut.add(Result.success("a"));
+    sut.add(Result.failure(TestKind.NOT_FOUND, "missing"));
+    assertThat(sut.isFailureOfKind(TestKind.class)).as("failure of kind").isFalse();
+    assertThat(sut.isErrorAnd(f -> true)).as("is error and").isFalse();
+  }
+
+  @Test
+  void toStringListsTheResults() {
+    CompositeResult<String> sut = CompositeResult.empty(CompositeResultPolicies.all());
+    sut.add(Result.success("a"));
+    sut.add(Result.skip("why"));
+    assertThat(sut).hasToString("CompositeResult [Success [a], Skip [why]]");
+  }
 }

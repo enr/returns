@@ -1,7 +1,9 @@
 package io.github.enr.returns.result;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.NoSuchElementException;
 import java.util.function.Predicate;
 
 import org.junit.jupiter.api.Assertions;
@@ -9,6 +11,8 @@ import org.junit.jupiter.api.Test;
 
 import io.github.enr.returns.result.multi.CompositeResult;
 import io.github.enr.returns.result.multi.CompositeResultPolicies;
+import io.github.enr.returns.result.multi.CompositeResultSkipPolicy;
+import io.github.enr.returns.result.multi.CompositeResultSuccessPolicy;
 import io.github.enr.returns.result.uni.Failure;
 import io.github.enr.returns.testsupport.RandomStrings;
 
@@ -232,4 +236,47 @@ class ResultTest {
     Assertions.assertThrows(NullPointerException.class, () -> failure.isErrorAnd(null));
   }
 
+  @Test
+  void copyUnsuccessfulOnCompositeFailedByCustomPolicy() {
+    CompositeResult<String> composite =
+        CompositeResult.empty(new CompositeResultPolicies<>(CompositeResultSuccessPolicy.all(),
+            CompositeResultSkipPolicy.all(), r -> r.stream().anyMatch(Result::isSkipped)));
+    composite.add(Result.skip("reason"));
+    Result<Integer> sut = Result.copyUnsuccessful(composite);
+    assertThat(sut.isFailed()).as("is failed").isTrue();
+    assertThat(sut.explanation()).as("explanation").contains("reason");
+  }
+
+  @Test
+  void copyUnsuccessfulAlwaysHasAnExplanation() {
+    CompositeResult<String> empty = CompositeResult.empty(CompositeResultPolicies.all());
+    assertThat(Result.copyUnsuccessful(empty).isSkipped()).as("is skipped").isTrue();
+    assertThat(Result.copyUnsuccessful(empty).explanation()).isEqualTo("empty composite result");
+
+    CompositeResult<String> failedWithoutReasons =
+        CompositeResult.empty(new CompositeResultPolicies<>(r -> false, CompositeResultSkipPolicy.all(), r -> true));
+    failedWithoutReasons.add(Result.success("ok"));
+    assertThat(Result.copyUnsuccessful(failedWithoutReasons).isFailed()).as("is failed").isTrue();
+    assertThat(Result.copyUnsuccessful(failedWithoutReasons).explanation())
+        .isEqualTo("composite result not successful");
+  }
+
+  @Test
+  void unwrapReportsExplanationAndCause() {
+    Exception cause = new Exception("boom");
+    Result<String> failure = Result.failure(cause, "reading config");
+    assertThatThrownBy(failure::unwrap).isInstanceOf(NoSuchElementException.class)
+        .hasMessage("No value present: reading config").hasCause(cause);
+    Result<String> skip = Result.skip(null);
+    assertThatThrownBy(skip::unwrap).isInstanceOf(NoSuchElementException.class).hasMessage("No value present")
+        .hasNoCause();
+  }
+
+  @Test
+  void orFailReportsExplanationAndCause() {
+    Exception cause = new Exception("boom");
+    Result<String> failure = Result.failure(cause, "reading config");
+    assertThatThrownBy(() -> failure.orFail("no config")).isInstanceOf(IllegalStateException.class)
+        .hasMessage("no config").hasRootCause(cause).cause().hasMessageContaining("reading config");
+  }
 }

@@ -5,7 +5,9 @@ import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 import io.github.enr.returns.result.multi.CompositeResult;
 import io.github.enr.returns.result.uni.Failure;
@@ -86,6 +88,41 @@ public sealed interface Result<T> permits Success, Failure, Skip, CompositeResul
   }
 
   /**
+   * Returns the value if the result is successful, otherwise the one provided by {@code supplier},
+   * which is called only if needed.
+   */
+  default T orElseGet(Supplier<? extends T> supplier) {
+    return isSuccessful() ? unwrap() : supplier.get();
+  }
+
+  /**
+   * Transforms the value of a successful result. An unsuccessful one is returned with the same
+   * explanation, cause and error kind, as in {@link #copyUnsuccessful(Result)}.
+   *
+   * @param mapper the function to apply to the value, must not return null
+   * @return the result of the transformation
+   */
+  default <U> Result<U> map(Function<? super T, ? extends U> mapper) {
+    Objects.requireNonNull(mapper, "mapper must not be null");
+    return isSuccessful() ? success(mapper.apply(unwrap())) : copyUnsuccessful(this);
+  }
+
+  /**
+   * Like {@link #map(Function)}, for functions that return a result themselves. Useful to chain
+   * operations that can fail.
+   *
+   * @param mapper the function to apply to the value, must not return null
+   * @return the result returned by {@code mapper}, or this unsuccessful one
+   */
+  default <U> Result<U> flatMap(Function<? super T, Result<U>> mapper) {
+    Objects.requireNonNull(mapper, "mapper must not be null");
+    if (isSuccessful()) {
+      return Objects.requireNonNull(mapper.apply(unwrap()), "mapper must not return null");
+    }
+    return copyUnsuccessful(this);
+  }
+
+  /**
    * Returns the value if the result is successful, otherwise fails with the given message.
    *
    * @param errorMessage the message of the exception
@@ -127,8 +164,25 @@ public sealed interface Result<T> permits Success, Failure, Skip, CompositeResul
     return isFailed() && is(errorKind);
   }
 
+  /**
+   * Returns the error kind. It is cast to the type expected by the caller, which gets a
+   * {@code ClassCastException} if the kind is another one: prefer {@link #kind(Class)}.
+   *
+   * @throws IllegalStateException if this is not a single failure
+   */
   default <K extends ErrorKind> K kind() {
     throw new IllegalStateException("Type " + getClass() + " does not have an error kind");
+  }
+
+  /**
+   * Returns the error kind if it is of the given type. For a composite, the first one of that type
+   * among its results.
+   *
+   * @param errorKind the type of the kind
+   * @return the kind, or empty if this is not a failure of that kind
+   */
+  default <K extends ErrorKind> Optional<K> kind(Class<K> errorKind) {
+    return Optional.empty();
   }
 
   default boolean isUnclassified() {
@@ -176,11 +230,7 @@ public sealed interface Result<T> permits Success, Failure, Skip, CompositeResul
    * formatted with the given arguments (e.g. {@code "disk 100%"}) it is used as it is.
    */
   public static <T> Result<T> failure(String fmt, Object... args) {
-    Throwable cause = null;
-    if (args != null && args.length > 0 && args[args.length - 1] instanceof Throwable t) {
-      cause = t;
-    }
-    return failure(cause, fmt, args);
+    return failure(trailingCause(args), fmt, args);
   }
 
   /**
@@ -204,6 +254,25 @@ public sealed interface Result<T> permits Success, Failure, Skip, CompositeResul
 
   private static String messageOf(Throwable cause) {
     return cause == null || cause.getMessage() == null ? "generic error" : cause.getMessage();
+  }
+
+  /**
+   * Builds a failure of the given kind, with the same rules of {@link #failure(String, Object...)}.
+   */
+  public static <T> Result<T> failure(ErrorKind kind, String fmt, Object... args) {
+    return failure(kind, trailingCause(args), format(fmt, args));
+  }
+
+  /**
+   * Builds a failure of the given kind, with the same rules of
+   * {@link #failure(Throwable, String, Object...)}.
+   */
+  public static <T> Result<T> failure(ErrorKind kind, Throwable cause, String fmt, Object... args) {
+    return failure(kind, cause, format(fmt, args));
+  }
+
+  private static Throwable trailingCause(Object... args) {
+    return args != null && args.length > 0 && args[args.length - 1] instanceof Throwable t ? t : null;
   }
 
   public static <T> Result<T> failure(Throwable cause) {

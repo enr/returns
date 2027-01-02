@@ -59,6 +59,7 @@ Other ways to get the value:
 
 ```java
 String value = result.orElse("fallback");     // fallback if not successful
+String value = result.orElseGet(() -> load()); // called only if not successful
 String value = result.orFail("no value");     // IllegalStateException if not successful
 Optional<String> value = result.toOptional(); // empty if not successful
 result.ifSuccess(v -> System.out.println(v)); // called only if successful
@@ -95,10 +96,23 @@ enum FileError implements ErrorKind {
 Result<String> result = Result.failure(FileError.NOT_FOUND, "File not found");
 
 result.isFailureOfKind(FileError.class); // true
-FileError kind = result.kind();          // FileError.NOT_FOUND
+Optional<FileError> kind = result.kind(FileError.class); // FileError.NOT_FOUND
+
+Result.failure(FileError.NOT_FOUND, "File %s not found", path); // formatted message
 ```
 
 Failures created without a kind are "unclassified" (`result.isUnclassified()` is `true`).
+
+### Chaining
+
+`map` and `flatMap` transform the value of a successful result. An unsuccessful one goes through unchanged, with its
+explanation, cause and error kind:
+
+```java
+Result<Integer> port = readConfig(path)    // Result<Config>
+    .map(Config::port)                     // a function returning a value
+    .flatMap(p -> checkAvailable(p));      // a function returning a Result
+```
 
 To propagate an unsuccessful result with a different value type use `Result.copyUnsuccessful`, which keeps
 explanation, cause and error kind:

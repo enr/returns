@@ -19,6 +19,8 @@ import io.github.enr.returns.result.uni.Failure;
  * The states are mutually exclusive: failure takes precedence over success, and success takes
  * precedence over skip. So a composite matching both the failure and the success policy is only
  * failed.
+ *
+ * @param <T> the type of the values of the single results
  */
 public final class CompositeResult<T> implements Result<Collection<T>> {
 
@@ -36,6 +38,12 @@ public final class CompositeResult<T> implements Result<Collection<T>> {
     this.failurePolicy = Objects.requireNonNull(policies.failure(), "failure policy must not be null");
   }
 
+  /**
+   * Adds the given results to this one.
+   *
+   * @param results the results to add
+   * @throws NullPointerException if the collection or one of the results is null
+   */
   public void addAll(Collection<Result<T>> results) {
     Objects.requireNonNull(results, "results must not be null");
     for (Result<T> r : results) {
@@ -43,23 +51,36 @@ public final class CompositeResult<T> implements Result<Collection<T>> {
     }
   }
 
+  /**
+   * Adds the given result to this one.
+   *
+   * @param result the result to add
+   * @throws NullPointerException if {@code result} is null
+   */
   public void add(Result<T> result) {
     results.add(Objects.requireNonNull(result, "result must not be null"));
   }
 
+  /**
+   * Returns the results this one is made of.
+   *
+   * @return an unmodifiable copy of the results, in the order they were added
+   */
   public Collection<Result<T>> results() {
     return List.copyOf(results);
   }
 
-  /*
-   * true if at least 1 success but not all success
+  /**
+   * Tells whether only some of the results are successful.
+   *
+   * @return true if at least 1 success but not all success
    */
   public boolean isPartial() {
     int successes = success().size();
     return successes > 0 && successes != results.size();
   }
 
-  /*
+  /**
    * The failures explanations or, if no failure and the result is not successful, the skip reasons.
    */
   @Override
@@ -82,7 +103,7 @@ public final class CompositeResult<T> implements Result<Collection<T>> {
     return sb.toString();
   }
 
-  /*
+  /**
    * The cause of the first failed result having one.
    */
   @Override
@@ -135,7 +156,7 @@ public final class CompositeResult<T> implements Result<Collection<T>> {
     return results.stream().filter(Result::isSuccessful).toList();
   }
 
-  /*
+  /**
    * Values for the successful results
    */
   @Override
@@ -148,6 +169,14 @@ public final class CompositeResult<T> implements Result<Collection<T>> {
     return "CompositeResult " + results;
   }
 
+  /**
+   * Creates a composite without results, to be added with {@link #add(Result)}.
+   *
+   * @param <T> the type of the values of the single results
+   * @param policies decide the state of the composite from the ones of its results
+   * @return the composite
+   * @throws NullPointerException if {@code policies} or one of them is null
+   */
   public static <T> CompositeResult<T> empty(CompositeResultPolicies<T> policies) {
     Objects.requireNonNull(policies, "policies must not be null");
     return new CompositeResult<>(policies);

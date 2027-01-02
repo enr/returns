@@ -5,10 +5,20 @@ import java.util.Objects;
 import io.github.enr.returns.result.Result;
 import io.github.enr.testexclusions.Generated;
 
+/**
+ * The result of an operation that was not executed.
+ *
+ * @param <T> the type the value would have had
+ */
 public final class Skip<T> implements Result<T> {
 
   private final String reason;
 
+  /**
+   * Creates a skipped result.
+   *
+   * @param reason why the operation was skipped, may be null
+   */
   public Skip(String reason) {
     this.reason = reason;
   }
